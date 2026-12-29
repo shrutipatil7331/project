@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Telco Customer Churn Prediction</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="container">
+
+        <header class="header">
+            <span class="tag">MACHINE LEARNING PROJECT</span>
+
+            <h1>Customer Churn Prediction</h1>
+
+            <p>
+                Enter customer details below to predict
+                the likelihood of customer churn.
+            </p>
+        </header>
+
+        <form id="predict">
+
+            <div class="form-group">
+                <label for="tenure">Tenure (months)</label>
+                <input
+                    id="tenure"
+                    name="tenure"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="2"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="monthly">Monthly Charges ($)</label>
+                <input
+                    id="monthly"
+                    name="MonthlyCharges"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value="70.5"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="total">Total Charges ($) - Optional</label>
+                <input
+                    id="total"
+                    name="TotalCharges"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value="141.0"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="contract">Contract Type</label>
+
+                <select id="contract" name="Contract">
+                    <option value="Month-to-month">
+                        Month-to-month
+                    </option>
+
+                    <option value="One year">
+                        One year
+                    </option>
+
+                    <option value="Two year">
+                        Two year
+                    </option>
+                </select>
+            </div>
+
+            <button type="submit" id="predictBtn">
+                Predict Customer Churn →
+            </button>
+
+        </form>
+
+        <p id="result" role="status" aria-live="polite"></p>
+
+        <footer class="footer">
+            Powered by Machine Learning & FastAPI
+        </footer>
+
+    </main>
+
+    <script>
+        document.querySelector('#predict').addEventListener(
+            'submit', async event => {
+
+                event.preventDefault();
+
+                const form = event.currentTarget;
+                const fields = new FormData(form);
+
+                const total = fields.get('TotalCharges');
+                const result = document.querySelector('#result');
+                const button = document.querySelector('#predictBtn');
+
+                result.className = 'visible';
+                result.textContent = '⏳ Analyzing customer details...';
+
+                button.disabled = true;
+                button.textContent = 'Predicting...';
+
+                try {
+                    const response = await fetch(
+                        'http://127.0.0.1:8000/predict',
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+
+                            body: JSON.stringify({
+                                tenure: Number(fields.get('tenure')),
+
+                                MonthlyCharges: Number(
+                                    fields.get('MonthlyCharges')
+                                ),
+
+                                TotalCharges: total === ''
+                                    ? null
+                                    : Number(total),
+
+                                Contract: fields.get('Contract')
+                            })
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(
+                            data.detail || 'HTTP ' + response.status
+                        );
+                    }
+
+                    const probability =
+                        Number(data.churn_probability) * 100;
+
+                    result.className = 'visible success';
+
+                    result.textContent =
+                        'Prediction: ' + data.prediction +
+                        ' | Churn Probability: ' +
+                        probability.toFixed(1) + '%';
+
+                } catch (error) {
+
+                    result.className = 'visible error';
+
+                    result.textContent =
+                        'Prediction unavailable: ' + error.message;
+
+                } finally {
+
+                    button.disabled = false;
+                    button.textContent = 'Predict Customer Churn →';
+                }
+            }
+        );
+    </script>
+
+</body>
+</html>
